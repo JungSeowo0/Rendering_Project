@@ -34,6 +34,11 @@ void Renderer::Initialize(HWND hwnd, int width, int height)
 	CreateBackBufferViews(width, height);
 	SetViewport(width, height);
 
+	// Phase 2+3: 스프라이트 배칭, 텍스처, 카메라 초기화
+    m_spriteBatch.Create(m_device.Get());
+    m_camera.SetViewport(width, height);
+    m_texture.LoadFromFile(m_device.Get(), L"test.png");
+
 	LogInfo("Renderer initialized (%dx%d)", width, height);
 	m_quad.Create(m_device.Get());
 }
@@ -299,10 +304,10 @@ void Renderer::Resize(int width, int height)
 	HR_CHECK(m_swapChain->ResizeBuffers(0, width, height, DXGI_FORMAT_UNKNOWN, 0));
 	CreateBackBufferViews(width, height);
 	SetViewport(width, height);
-
     // Phase 0-7 하기전에는 아직 RenderFrame() 메서드가 비워져있어서
     // 매 프레임 뭘 그리진않고 Present도 안하기 때문에 창에 남아있는건 백버퍼 잔상임 그래서 Resize를 통해서 렌더링이 Resize에 맞게 되는게 아니라
     // 백버퍼 잔상이 있는거라 Resize 크기에 맞춰지지않고 점점 더 작아지는거
+	m_camera.SetViewport(width, height);   // Phase 2+3에서 카메라도 리사이즈
 }
 
 void Renderer::RenderFrame()
@@ -340,7 +345,19 @@ void Renderer::RenderFrame()
 		D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 
 	// Phase 1부터 여기에 드로우콜
-	m_quad.Draw(m_context.Get(), DirectX::XMMatrixIdentity());
+	//m_quad.Draw(m_context.Get(), DirectX::XMMatrixIdentity());
+
+	// Phase 2+3: 스프라이트 배칭 위에 Quad 호출 대체
+    m_spriteBatch.Begin(m_camera.ViewProjection());
+
+    SpriteDraw s = {};
+    s.texture = m_texture.SRV();
+    s.width = static_cast<float>(m_texture.Width());
+    s.height = static_cast<float>(m_texture.Height());
+    m_spriteBatch.Draw(s);
+
+    m_spriteBatch.End(m_context.Get());
+
 	m_swapChain->Present(1, 0);
 }
 

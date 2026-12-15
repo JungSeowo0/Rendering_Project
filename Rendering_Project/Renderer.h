@@ -11,6 +11,12 @@
 #include <d3d11.h>
 #include <dxgi.h>
 
+// Phase 2+3
+#include "SpriteBatch.h"
+#include "Camera2D.h"
+#include "Texture.h"
+
+
 class Renderer
 {
 public:
@@ -51,4 +57,8 @@ private:
     int m_height = 0;
 
 	Quad m_quad;   // Phase 1에서 사용할 사각형 렌더링용 객체
+
+	SpriteBatch m_spriteBatch;   // Phase 2+3에서 사용할 스프라이트 배칭 객체
+	Texture m_texture;       // Phase 2+3에서 사용할 텍스처 객체  
+	Camera2D m_camera;     // Phase 2+3에서 사용할 2D 카메라 객체
 };
