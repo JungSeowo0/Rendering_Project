@@ -7,6 +7,16 @@
 #include <DirectXMath.h>
 #include <vector>
 
+// 블렌딩 방식.
+//   Alpha    : 결과 = src.rgb * src.a + dst.rgb * (1 - src.a)   일반 반투명
+//   Additive : 결과 = src.rgb * src.a + dst.rgb                  빛/불꽃/폭발 (겹칠수록 밝아짐)
+// 블렌드 상태가 바뀌면 배치가 끊긴다 (텍스처가 바뀔 때와 같다).
+enum class BlendMode : int
+{
+    Alpha = 0,
+    Additive = 1,
+};
+
 // 한 장의 스프라이트를 그리기 위한 정보.
 //
 // ★ renderY 와 sortY 가 분리되어 있는 것이 이 구조체의 핵심이다.
@@ -31,6 +41,8 @@ struct SpriteDraw
     bool flipX = false;
 
     int layer = 0;           // 레이어가 다르면 sortY보다 우선한다 (배경/바닥/캐릭터/UI)
+
+    BlendMode blend = BlendMode::Alpha;
 };
 
 // 스프라이트를 모아 두었다가 End()에서 한꺼번에 그린다.
@@ -38,7 +50,7 @@ struct SpriteDraw
 // 동작:
 //   1. Draw()로 쌓는다 (GPU에 아무것도 보내지 않음)
 //   2. End()에서 layer → sortY 순으로 정렬
-//   3. 인접한 같은 텍스처끼리 묶어 하나의 DrawIndexed로 발행
+//   3. 인접한 같은 텍스처 + 같은 블렌드 모드끼리 묶어 하나의 DrawIndexed로 발행
 //
 // 정렬과 배칭은 서로 충돌한다. 정렬하면 텍스처가 섞이고, 텍스처로 묶으면
 // 순서가 깨진다. 여기서는 "정렬을 지키되 인접한 것만 묶는" 쪽을 택했다.
@@ -83,6 +95,7 @@ private:
     ComPtr<ID3D11Buffer>       m_cb;
     ComPtr<ID3D11SamplerState> m_sampler;
     ComPtr<ID3D11BlendState>   m_blendAlpha;
+    ComPtr<ID3D11BlendState>   m_blendAdditive;
     ComPtr<ID3D11DepthStencilState> m_depthOff;
 
     std::vector<SpriteDraw>    m_queue;

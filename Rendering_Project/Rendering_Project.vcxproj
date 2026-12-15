@@ -125,6 +125,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Animation.h" />
     <ClInclude Include="Camera2D.h" />
     <ClInclude Include="Common.h" />
     <ClInclude Include="Demo.h" />

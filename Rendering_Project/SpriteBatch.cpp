@@ -92,6 +92,24 @@ void SpriteBatch::Create(ID3D11Device* device)
     rt.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
     HR_CHECK(device->CreateBlendState(&blendDesc, &m_blendAlpha));
 
+    // --- 가산 블렌딩 -------------------------------------------------------
+    // 결과 = src.rgb * src.a + dst.rgb
+    // 검은 배경 위에서는 투명하게, 밝은 곳에서는 더 밝게 보인다. 이펙트용.
+    // 알파 채널은 백버퍼에서 쓰이지 않으므로 기존 값을 유지한다.
+    {
+        D3D11_BLEND_DESC addDesc = {};
+        auto& ar = addDesc.RenderTarget[0];
+        ar.BlendEnable           = TRUE;
+        ar.SrcBlend              = D3D11_BLEND_SRC_ALPHA;
+        ar.DestBlend             = D3D11_BLEND_ONE;
+        ar.BlendOp               = D3D11_BLEND_OP_ADD;
+        ar.SrcBlendAlpha         = D3D11_BLEND_ZERO;
+        ar.DestBlendAlpha        = D3D11_BLEND_ONE;
+        ar.BlendOpAlpha          = D3D11_BLEND_OP_ADD;
+        ar.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+        HR_CHECK(device->CreateBlendState(&addDesc, &m_blendAdditive));
+    }
+
     // --- 깊이 테스트 비활성화 ------------------------------------------------
     // 2D 반투명 스프라이트는 깊이 버퍼로 순서를 정할 수 없다.
     // 깊이 테스트가 켜져 있으면 뒤 스프라이트가 아예 그려지지 않아
@@ -149,8 +167,11 @@ void SpriteBatch::End(ID3D11DeviceContext* ctx)
     static_cast<PerObject*>(mapped.pData)->transform = XMMatrixTranspose(m_viewProj);
     ctx->Unmap(m_cb.Get(), 0);
 
+    // 블렌드 상태는 배치 단위로 바꾼다. 시작은 항상 Alpha.
     const float blendFactor[4] = { 0, 0, 0, 0 };
-    ctx->OMSetBlendState(m_blendAlpha.Get(), blendFactor, 0xFFFFFFFF);
+    ID3D11BlendState* const blendStates[2] = { m_blendAlpha.Get(), m_blendAdditive.Get() };
+    BlendMode currentBlend = BlendMode::Alpha;
+    ctx->OMSetBlendState(blendStates[0], blendFactor, 0xFFFFFFFF);
     ctx->OMSetDepthStencilState(m_depthOff.Get(), 0);
 
     m_shader.Bind(ctx);
@@ -167,10 +188,10 @@ void SpriteBatch::End(ID3D11DeviceContext* ctx)
 
     for (const SpriteDraw& s : m_queue)
     {
-        // 텍스처가 바뀌면 지금까지 모은 것을 발행하고 새 배치를 시작한다.
+        // 텍스처 또는 블렌드 모드가 바뀌면 지금까지 모은 것을 발행하고 새 배치를 시작한다.
         // 배칭을 끄면 스프라이트마다 발행한다 (비교용).
         const bool needFlush =
-            (currentTex && s.texture != currentTex) ||
+            (currentTex && (s.texture != currentTex || s.blend != currentBlend)) ||
             (!m_batchingEnabled && spritesInBatch > 0);
 
         if (needFlush)
@@ -178,6 +199,13 @@ void SpriteBatch::End(ID3D11DeviceContext* ctx)
             Flush(ctx, currentTex, m_verts.data(), spritesInBatch);
             m_verts.clear();
             spritesInBatch = 0;
+        }
+
+        // 이전 배치는 위에서 이미 이전 블렌드 상태로 발행되었으므로 이제 바꿔도 안전하다.
+        if (s.blend != currentBlend)
+        {
+            ctx->OMSetBlendState(blendStates[static_cast<int>(s.blend)], blendFactor, 0xFFFFFFFF);
+            currentBlend = s.blend;
         }
 
         currentTex = s.texture;

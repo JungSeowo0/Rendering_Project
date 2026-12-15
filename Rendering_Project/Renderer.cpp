@@ -42,12 +42,24 @@ void Renderer::Initialize(HWND hwnd, int width, int height)
     m_camera.SetViewport(width, height);
     m_texture.LoadFromFile(m_device.Get(), L"test.png");
 
+	// Phase 5: hero_sheet, fx_sheet 텍스처 로드
+	m_heroTexture.LoadFromFile(m_device.Get(), L"hero_sheet.png");
+	m_fxTexture.LoadFromFile(m_device.Get(), L"fx_sheet.png");
+
 	LogInfo("Renderer initialized (%dx%d)", width, height);
 	m_quad.Create(m_device.Get());
 
     // Phase 4: 데모 초기화
 	m_hwnd = hwnd;
-	m_demo.Init(m_texture.SRV(), m_texture.Width(), m_texture.Height());
+	//m_demo.Init(m_texture.SRV(), m_texture.Width(), m_texture.Height());      // 기존 데모 초기화
+	// Phase 5: hero_sheet, fx_sheet 텍스처로 데모 초기화 줄 변경
+    DemoTextures dt;                                                
+    dt.npc = m_texture.SRV();                                      
+    dt.npcW = m_texture.Width();
+    dt.npcH = m_texture.Height();
+    dt.hero = m_heroTexture.SRV();
+    dt.fx = m_fxTexture.SRV();
+    m_demo.Init(dt);
 }
 
 void Renderer::CreateDeviceAndSwapChain(HWND hwnd, int width, int height)

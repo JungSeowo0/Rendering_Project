@@ -71,4 +71,8 @@ private:
 	double m_frameAccum = 0.0;   // Phase 4에서 사용할 프레임 누적 시간
 	long long m_lastFrameTick = 0;   // Phase 4에서 사용할 마지막 프레임 틱
 	void UpdateTitle();   
+
+    // Phase 5에서 사용할 Texture 2개
+	Texture m_heroTexture;      // Phase 5: hero_sheet
+	Texture m_fxTexture;        // Phase 5: fx_sheet
 };
