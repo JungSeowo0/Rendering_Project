@@ -153,7 +153,8 @@ void Demo::Draw(SpriteBatch& batch) const
         body.texture = m_texture;
         body.x       = x;
         body.renderY = floorY + m_drawH * 0.5f + jumpH + bob;   // 발이 floorY에 닿도록
-        body.sortY   = floorY;                                  // ← 점프해도 변하지 않는다
+        body.sortY   = floorY;          // 점프해도 변하지 않는다
+        //body.sortY   = body.renderY;    // 실험용도 (점프하는 순간 캐릭터의 앞/뒤 순서가 뒤집힘 올라간 높이만큼 더 뒤에 있는 물체 취급 sortY를 바닥 위치로 분리한 이유)
         body.width   = m_drawW;
         body.height  = m_drawH;
         body.color   = color;

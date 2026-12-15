@@ -139,7 +139,8 @@ void SpriteBatch::End(ID3D11DeviceContext* ctx)
         [](const SpriteDraw& a, const SpriteDraw& b)
         {
             if (a.layer != b.layer) return a.layer < b.layer;
-            return a.sortY > b.sortY;
+            return a.sortY > b.sortY;       // 기존: sortY가 큰 것부터 그림 (화면 위쪽)
+            //return a.sortY < b.sortY;       // 실험: 기준이 정반대로 동작
         });
 
     // --- 상태 설정 ---------------------------------------------------------
