@@ -11,6 +11,9 @@
 #pragma comment(lib, "dxguid.lib")
 #endif
 
+// Phase 4에서 사용할 시간 측정용
+#include <chrono>
+
 Renderer::~Renderer()
 {
 	// TODO(Phase 0-6):
@@ -41,6 +44,10 @@ void Renderer::Initialize(HWND hwnd, int width, int height)
 
 	LogInfo("Renderer initialized (%dx%d)", width, height);
 	m_quad.Create(m_device.Get());
+
+    // Phase 4: 데모 초기화
+	m_hwnd = hwnd;
+	m_demo.Init(m_texture.SRV(), m_texture.Width(), m_texture.Height());
 }
 
 void Renderer::CreateDeviceAndSwapChain(HWND hwnd, int width, int height)
@@ -347,18 +354,24 @@ void Renderer::RenderFrame()
 	// Phase 1부터 여기에 드로우콜
 	//m_quad.Draw(m_context.Get(), DirectX::XMMatrixIdentity());
 
+	// Phase 4: 데모 업데이트
+    m_demo.Update(m_spriteBatch);
+
 	// Phase 2+3: 스프라이트 배칭 위에 Quad 호출 대체
     m_spriteBatch.Begin(m_camera.ViewProjection());
+	m_demo.Draw(m_spriteBatch);
 
-    SpriteDraw s = {};
-    s.texture = m_texture.SRV();
-    s.width = static_cast<float>(m_texture.Width());
-    s.height = static_cast<float>(m_texture.Height());
-    m_spriteBatch.Draw(s);
+	// Phase 4 진행하면서 Phase2+3 단일 스프라이트 띄우는 부분은 주석
+	/*SpriteDraw s = {};
+	s.texture = m_texture.SRV();
+	s.width = static_cast<float>(m_texture.Width());
+	s.height = static_cast<float>(m_texture.Height());
+	m_spriteBatch.Draw(s);*/
+	m_spriteBatch.End(m_context.Get());
 
-    m_spriteBatch.End(m_context.Get());
-
-	m_swapChain->Present(1, 0);
+	UpdateTitle();   // Phase 4: FPS 표시
+	//m_swapChain->Present(1, 0);
+	m_swapChain->Present(m_demo.Vsync() ? 1 : 0, 0);        // Phase 4: VSync 옵션
 }
 
 void Renderer::ReportLiveObjects()
@@ -375,4 +388,32 @@ void Renderer::ReportLiveObjects()
 	// dxgidebug.h는 포함되어 있으나 IDXGIDebug1 심볼이 해석되지 않아 보류.
 	// 누수 점검은 디버그 레이어의 종료 시 출력으로 대체.
 #endif
+}
+
+void Renderer::UpdateTitle()
+{
+    const long long now = std::chrono::steady_clock::now().time_since_epoch().count();
+    if (m_lastFrameTick != 0)
+        m_frameAccum += static_cast<double>(now - m_lastFrameTick) * 1e-9;
+    m_lastFrameTick = now;
+    ++m_frameCount;
+
+    if (m_frameAccum < 0.5)
+        return;
+
+    const double ms = m_frameAccum / m_frameCount * 1000.0;
+    const auto& st = m_spriteBatch.LastStats();
+
+    wchar_t title[256];
+    swprintf_s(title,
+        L"NPC %d | Sprites %d | DrawCalls %d | Batching %s | VSync %s | %.2f ms (%.0f fps)",
+		m_demo.ActorCount() - 1,                // NPC 수 추가
+        st.spriteCount, st.drawCalls,
+        m_demo.Batching() ? L"ON" : L"OFF",
+        m_demo.Vsync() ? L"ON" : L"OFF",
+        ms, 1000.0 / ms);
+    SetWindowTextW(m_hwnd, title);
+
+    m_frameCount = 0;
+    m_frameAccum = 0.0;
 }

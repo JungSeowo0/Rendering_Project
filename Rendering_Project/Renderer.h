@@ -16,6 +16,9 @@
 #include "Camera2D.h"
 #include "Texture.h"
 
+// Phase 4
+#include "Demo.h"
+
 
 class Renderer
 {
@@ -61,4 +64,11 @@ private:
 	SpriteBatch m_spriteBatch;   // Phase 2+3에서 사용할 스프라이트 배칭 객체
 	Texture m_texture;       // Phase 2+3에서 사용할 텍스처 객체  
 	Camera2D m_camera;     // Phase 2+3에서 사용할 2D 카메라 객체
+
+	Demo m_demo;         // Phase 4에서 사용할 데모 객체
+	HWND m_hwnd = nullptr;   // Phase 4에서 사용할 윈도우 핸들
+	int m_frameCount = 0;   // Phase 4에서 사용할 프레임 카운터
+	double m_frameAccum = 0.0;   // Phase 4에서 사용할 프레임 누적 시간
+	long long m_lastFrameTick = 0;   // Phase 4에서 사용할 마지막 프레임 틱
+	void UpdateTitle();   
 };
