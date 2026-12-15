@@ -27,3 +27,5 @@ x86/
 Thumbs.db
 .DS_Store
 desktop.ini
+
+Claude outputs/
